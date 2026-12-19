@@ -1,0 +1,16 @@
+{
+  "_note": "把 <> 里的占位内容替换成真实值再导入。以 _ 开头的字段扩展会忽略。",
+  "_howto": "privateKeyJwk 中 x / y / d 均为 32 字节的 base64url；kty 必须是 EC，crv 必须是 P-256",
+  "label": "<可选：列表里显示的名字，留空则自动生成>",
+  "rpId": "telegram.org",
+  "credentialId": "<43 位 base64url 字符串>",
+  "userHandle": "<base64url(\"1:\" + userId)>",
+  "privateKeyJwk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "<32 字节 base64url>",
+    "y": "<32 字节 base64url>",
+    "d": "<32 字节 base64url 私钥>"
+  },
+  "signCount": 0
+}

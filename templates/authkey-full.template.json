@@ -1,0 +1,14 @@
+{
+  "_note": "推荐直接用弹窗里的「提取当前页」生成，不必手写。手写时 authKey 必须是 512 位十六进制（256 字节），否则导入会被拒绝。",
+  "mainDc": 2,
+  "userAuth": {
+    "dcID": 2,
+    "id": "123456789"
+  },
+  "authKeys": {
+    "dc2": "<512 位十六进制，即 256 字节的 auth_key>"
+  },
+  "serverSalts": {
+    "dc2": "<可选：server salt 的十六进制，没有就删掉整个 serverSalts 字段>"
+  }
+}

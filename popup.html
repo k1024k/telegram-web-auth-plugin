@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Telegram Web Passkey</title>
+  <style>
+    :root {
+      --bg: #0f1319;
+      --surface: #171d26;
+      --surface-2: #131922;
+      --surface-3: #151b24;
+      --border: #242c39;
+      --border-soft: #1e2531;
+      --text: #e8eef7;
+      --text-dim: #c3cddb;
+      --text-mute: #7e8b9c;
+      --text-faint: #5b6779;
+      --brand: #2aabee;
+      --brand-deep: #1f93d6;
+      --ok: #4ec96a;
+      --err: #ff7b72;
+      --warn: #e3b341;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; }
+
+    body {
+      width: 380px;
+      height: 580px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(120% 62% at 50% 0%, #182534 0%, rgba(15, 19, 25, 0) 62%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: #232c38;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: #2f3a49; }
+
+    /* ---------- header ---------- */
+    .app-header {
+      padding: 14px 16px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-icon {
+      width: 34px; height: 34px; flex: none;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #2aabee, #1a7fc0);
+      box-shadow: 0 4px 12px rgba(42, 171, 238, 0.25);
+    }
+    .brand-icon svg { width: 18px; height: 18px; fill: #fff; margin-left: -1px; }
+
+    .brand-text h1 { margin: 0; font-size: 13.5px; font-weight: 600; letter-spacing: 0.2px; }
+    .brand-text p { margin: 2px 0 0; font-size: 10.5px; color: var(--text-mute); letter-spacing: 0.2px; }
+
+    /* ---------- language switch ---------- */
+    .lang-switch {
+      display: flex;
+      flex: none;
+      gap: 2px;
+      padding: 2px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+    }
+
+    /* ---------- tabs ---------- */
+    .tabs {
+      display: flex; gap: 4px;
+      margin: 0 14px 11px;
+      padding: 4px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+    }
+
+    .tab {
+      flex: 1;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 7px 8px;
+      background: none;
+      border: none;
+      border-radius: 8px;
+      color: #8b98aa;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+    .tab:hover { color: var(--text-dim); }
+    .tab.active {
+      color: #8fd8ff;
+      background: linear-gradient(135deg, rgba(42, 171, 238, 0.22), rgba(31, 147, 214, 0.12));
+      box-shadow: inset 0 0 0 1px rgba(42, 171, 238, 0.34);
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 16px; height: 16px; padding: 0 5px;
+      border-radius: 999px;
+      background: rgba(42, 171, 238, 0.22);
+      color: #9adcff;
+      font-size: 10px; font-weight: 700;
+    }
+    .badge.hide { display: none; }
+
+    /* ---------- panels ---------- */
+    .content { position: relative; flex: 1; min-height: 0; display: flex; }
+
+    .content::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 44px;
+      pointer-events: none;
+      background: linear-gradient(
+        to top,
+        rgba(15, 19, 25, 1) 0%,
+        rgba(15, 19, 25, 0.92) 34%,
+        rgba(15, 19, 25, 0.55) 66%,
+        rgba(15, 19, 25, 0) 100%
+      );
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+    body.at-bottom .content::after { opacity: 0; }
+
+    .panels { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 20px; }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: panel-in 0.18s ease both; }
+
+    @keyframes panel-in {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* ---------- card ---------- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .card:last-child { margin-bottom: 0; }
+
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title { font-size: 12px; font-weight: 600; color: #dbe5f0; letter-spacing: 0.2px; }
+    .card-title::before {
+      content: "";
+      display: inline-block;
+      width: 3px; height: 11px;
+      margin-right: 7px;
+      border-radius: 2px;
+      background: var(--brand);
+      vertical-align: -1px;
+    }
+
+    .card-desc {
+      margin: 0 0 10px;
+      font-size: 11px; line-height: 1.55;
+      color: var(--text-mute);
+    }
+
+    .hint {
+      padding: 1px 6px;
+      border: 1px solid var(--border-soft);
+      border-radius: 5px;
+      background: var(--surface-3);
+      color: var(--text-faint);
+      font-size: 10px;
+      letter-spacing: 0.3px;
+    }
+
+    /* ---------- toggle rows ---------- */
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 1px 0;
+      cursor: pointer;
+    }
+    .toggle-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .toggle-title { font-size: 12px; color: #dbe5f0; }
+    .toggle-desc { font-size: 10.5px; line-height: 1.4; color: var(--text-mute); }
+
+    .divider { height: 1px; margin: 10px 0; background: var(--border-soft); }
+
+    .switch { position: relative; flex: none; width: 42px; height: 24px; }
+    .switch input {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      margin: 0; opacity: 0; cursor: pointer; z-index: 2;
+    }
+    .switch .track {
+      position: absolute; inset: 0;
+      background: #2b3442;
+      border: 1px solid #333e4f;
+      border-radius: 999px;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .switch .track::after {
+      content: "";
+      position: absolute; top: 2px; left: 2px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #8b98aa;
+      transition: transform 0.18s, background 0.18s;
+    }
+    .switch input:checked + .track {
+      background: linear-gradient(135deg, #2aabee, #1b8ed8);
+      border-color: transparent;
+    }
+    .switch input:checked + .track::after { transform: translateX(18px); background: #fff; }
+    .switch input:focus-visible + .track { box-shadow: 0 0 0 3px rgba(42, 171, 238, 0.25); }
+
+    /* ---------- inputs ---------- */
+    textarea {
+      width: 100%;
+      min-height: 88px;
+      padding: 10px;
+      background: #0d1219;
+      border: 1px solid #232c39;
+      border-radius: 10px;
+      color: #c7d2e0;
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      resize: vertical;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: rgba(42, 171, 238, 0.6);
+      box-shadow: 0 0 0 3px rgba(42, 171, 238, 0.12);
+    }
+    ::placeholder { color: var(--text-faint); }
+    [hidden] { display: none !important; }
+
+    /* ---------- buttons ---------- */
+    button:not(.tab) {
+      flex: none;
+      padding: 8px 12px;
+      background: linear-gradient(135deg, #2aabee, var(--brand-deep));
+      border: 1px solid transparent;
+      border-radius: 9px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.06s, opacity 0.15s;
+    }
+    button:not(.tab):hover { background: linear-gradient(135deg, #38b4f3, #249bdd); }
+    button:not(.tab):active { transform: translateY(1px); }
+    button:not(.tab):disabled { opacity: 0.42; cursor: not-allowed; }
+
+    button.secondary {
+      background: #222b37;
+      border-color: #2e3846;
+      color: var(--text-dim);
+    }
+    button.secondary:hover { background: #2a3543; border-color: #3a4657; }
+
+    button.danger {
+      background: rgba(248, 81, 73, 0.12);
+      border-color: rgba(248, 81, 73, 0.34);
+      color: var(--err);
+    }
+    button.danger:hover { background: rgba(248, 81, 73, 0.2); }
+
+    button.tiny { padding: 4px 9px; font-size: 11px; border-radius: 7px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    /* 语言切换按钮：需放在 button 基础样式之后才能覆盖 */
+    button.lang-btn {
+      padding: 3px 7px;
+      background: none;
+      border: none;
+      border-radius: 6px;
+      color: var(--text-mute);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    button.lang-btn:hover { background: none; color: var(--text-dim); }
+    button.lang-btn.active {
+      background: rgba(42, 171, 238, 0.16);
+      color: #8fd8ff;
+      box-shadow: inset 0 0 0 1px rgba(42, 171, 238, 0.3);
+    }
+
+    /* ---------- status ---------- */
+    .status {
+      min-height: 0;
+      margin-top: 8px;
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--text-mute);
+    }
+    .status:empty { display: none; }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+
+    /* ---------- passkey items ---------- */
+    .item {
+      padding: 10px;
+      margin-bottom: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+    }
+    .item:last-child { margin-bottom: 0; }
+
+    .item-title {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600;
+      color: #8fd8ff;
+      word-break: break-word;
+    }
+    .item-title::before {
+      content: "";
+      flex: none;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 3px rgba(78, 201, 106, 0.14);
+    }
+
+    .item-meta {
+      margin: 5px 0 8px;
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: 10.5px;
+      line-height: 1.5;
+      color: var(--text-mute);
+      word-break: break-all;
+    }
+
+    .item-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 5px; }
+
+    .tag {
+      padding: 1px 6px;
+      background: #1b222c;
+      border: 1px solid var(--border-soft);
+      border-radius: 5px;
+      color: #8b98aa;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .item-id {
+      margin-bottom: 8px;
+      overflow: hidden;
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: 10.5px;
+      color: #6f7d8f;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .empty {
+      padding: 18px 10px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      color: var(--text-mute);
+      font-size: 11.5px;
+      line-height: 1.75;
+      text-align: center;
+    }
+    .empty span { font-size: 10.5px; color: var(--text-faint); }
+
+    .item .btn-row { margin-top: 0; }
+    .item .btn-row button { padding: 4px 10px; font-size: 11px; border-radius: 7px; }
+
+    .warn {
+      margin-top: 8px;
+      padding: 7px 9px;
+      background: rgba(227, 179, 65, 0.08);
+      border: 1px solid rgba(227, 179, 65, 0.22);
+      border-radius: 8px;
+      color: #d9b25c;
+      font-size: 10.5px;
+      line-height: 1.5;
+    }
+
+    /* ---------- footer ---------- */
+    .app-footer {
+      flex: none;
+      padding: 7px 14px;
+      border-top: 1px solid var(--border-soft);
+      color: #54606f;
+      font-size: 10px;
+      text-align: center;
+      letter-spacing: 0.2px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>TG Web Passkey</h1>
+        <p data-i18n="app.subtitle">Passkey 登录拦截 · AuthKey 迁移</p>
+      </div>
+    </div>
+    <div class="lang-switch" role="group" data-i18n-aria="lang.label" aria-label="语言">
+      <button class="lang-btn" type="button" data-lang="zh-CN">中</button>
+      <button class="lang-btn" type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="passkey" type="button">
+      <span data-i18n="tab.passkey">Passkey</span><span id="pkCount" class="badge hide">0</span>
+    </button>
+    <button class="tab" data-tab="authkey" type="button">
+      <span data-i18n="tab.authkey">AuthKey</span>
+    </button>
+  </nav>
+
+  <div class="content">
+    <div class="panels">
+    <!-- ============ Passkey ============ -->
+    <section class="panel active" data-panel="passkey">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" data-i18n="card.switches">运行开关</span>
+        </div>
+        <label class="toggle-row">
+          <span class="toggle-text">
+            <span class="toggle-title" data-i18n="switch.login.title">启用 Passkey 登录拦截</span>
+            <span class="toggle-desc" data-i18n="switch.login.desc">接管 navigator.credentials.get，用本地私钥完成签名</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="toggleEnabled" />
+            <span class="track"></span>
+          </span>
+        </label>
+        <div class="divider"></div>
+        <label class="toggle-row">
+          <span class="toggle-text">
+            <span class="toggle-title" data-i18n="switch.create.title">拦截注册请求</span>
+            <span class="toggle-desc" data-i18n="switch.create.desc">自动生成新 Passkey 并保存到本地</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="toggleCreate" />
+            <span class="track"></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" data-i18n="card.importPasskey">导入 Passkey</span>
+          <span class="hint" data-i18n="common.json">JSON</span>
+        </div>
+        <textarea id="importInput" spellcheck="false" data-i18n-placeholder="ph.passkeyJson" placeholder="粘贴 Passkey JSON（含 privateKeyPem 或 privateKeyJwk）"></textarea>
+        <div class="btn-row">
+          <button id="btnImport" type="button" data-i18n="btn.importJson">导入 JSON</button>
+          <button id="btnFile" class="secondary" type="button" data-i18n="btn.chooseFile">选择文件</button>
+          <button id="btnSample" class="secondary" type="button" data-i18n="btn.genTestKey">生成测试密钥</button>
+          <input type="file" id="fileInput" accept=".json,application/json" hidden />
+        </div>
+        <div id="statusMsg" class="status"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" data-i18n="card.savedPasskeys">已保存的 Passkey</span>
+          <button id="btnExportAll" class="secondary tiny" type="button" data-i18n="btn.exportAll">导出全部</button>
+        </div>
+        <div id="passkeyList"></div>
+      </div>
+    </section>
+
+    <!-- ============ AuthKey ============ -->
+    <section class="panel" data-panel="authkey">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" data-i18n="card.extract">提取当前账号 AuthKey</span>
+        </div>
+        <p class="card-desc" data-i18n="extract.desc">在已登录的 web.telegram.org 标签页中运行，读取 Web A 的 localStorage 与 Web K 的 IndexedDB 会话数据。</p>
+        <div class="btn-row" style="margin-top:0;">
+          <button id="btnExtractAuthKey" type="button" data-i18n="btn.extract">提取当前页</button>
+          <button id="btnCopyAuthKey" class="secondary" type="button" data-i18n="btn.copy" disabled>复制</button>
+          <button id="btnExportAuthKey" class="secondary" type="button" data-i18n="btn.export" disabled>导出</button>
+        </div>
+        <div id="authKeyStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" data-i18n="card.importAuthkey">导入 AuthKey 并登录</span>
+        </div>
+        <textarea id="authKeyOutput" spellcheck="false" style="min-height:112px;" data-i18n-placeholder="ph.authkeyJson" placeholder='粘贴 AuthKey JSON，例如 {"dcId":2,"userId":"123456789","authKey":"..."}'></textarea>
+        <div class="btn-row">
+          <button id="btnImportAuthKey" type="button" data-i18n="btn.importLogin">导入并登录</button>
+        </div>
+        <div class="warn" data-i18n="warn.importAuthkey">导入会清空当前页面的登录态并刷新，请先确认原账号已备份。</div>
+      </div>
+    </section>
+    </div><!-- /.panels -->
+  </div><!-- /.content -->
+
+  <footer class="app-footer" data-i18n="footer.privacy">私钥仅保存在扩展本地存储 · 不会上传任何服务器</footer>
+
+  <script src="i18n.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

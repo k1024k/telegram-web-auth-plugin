@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Telegram Web Custom Passkey",
+  "version": "1.0.0",
+  "description": "Import, manage, and use custom Passkeys on Telegram Web (A & K).",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://web.telegram.org/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.telegram.org/a/*",
+        "https://web.telegram.org/k/*"
+      ],
+      "js": ["inject.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://web.telegram.org/a/*",
+        "https://web.telegram.org/k/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Telegram Web Passkey"
+  }
+}

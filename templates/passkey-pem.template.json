@@ -1,0 +1,15 @@
+{
+  "_note": "把 <> 里的占位内容替换成真实值再导入。以 _ 开头的字段扩展会忽略，可保留也可删除。",
+  "_howto_user_id": "user.id 的规则是 base64url(\"1:\" + 数字 userId)，例如 userId 123456789 → MToxMjM0NTY3ODk",
+  "_howto_credential_id": "credentialId 是 32 字节随机数的 base64url 编码，长度 43 位",
+  "session": "<可留空，或填来源会话标识，如 ios-5905c02d7e99455f877d11df>",
+  "rpId": "telegram.org",
+  "user": {
+    "id": "<base64url(\"1:\" + userId)>",
+    "name": "<手机号或用户名，如 +10000000000>",
+    "displayName": "<显示名称>"
+  },
+  "credentialId": "<43 位 base64url 字符串>",
+  "publicKeyCose": "<可选：COSE 公钥的 base64url，留空或删除均可>",
+  "privateKeyPem": "-----BEGIN PRIVATE KEY-----\n<把你的 P-256 私钥 PKCS#8 base64 粘到这里，保留换行>\n-----END PRIVATE KEY-----\n"
+}
